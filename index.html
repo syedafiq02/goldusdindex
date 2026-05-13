@@ -1,0 +1,200 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .dash { padding: 1rem 0; }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .pair { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+  .price { font-size: 20px; font-weight: 500; color: #f0c040; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; background: #1a2a1a; color: #4caf50; border: 0.5px solid #2d5a2d; }
+  .badge.live { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .last-update { font-size: 11px; color: var(--color-text-tertiary); }
+  .table-wrap { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; margin-bottom: 1rem; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--color-background-secondary); }
+  th { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); padding: 8px 12px; text-align: left; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--color-background-secondary); }
+  .tf { font-weight: 500; font-size: 12px; color: var(--color-text-secondary); }
+  .pct { font-weight: 500; font-size: 13px; }
+  .pct.bear { color: #e05050; }
+  .pct.bull { color: #4caf50; }
+  .pct.neutral { color: #f0c040; }
+  .sig { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 4px; }
+  .sig.sell { background: rgba(224,80,80,0.12); color: #e05050; border: 0.5px solid rgba(224,80,80,0.3); }
+  .sig.buy { background: rgba(76,175,80,0.12); color: #4caf50; border: 0.5px solid rgba(76,175,80,0.3); }
+  .sig.neutral { background: rgba(240,192,64,0.12); color: #f0c040; border: 0.5px solid rgba(240,192,64,0.3); }
+  .bar-wrap { width: 80px; height: 6px; background: var(--color-background-secondary); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .sum-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+  .sum-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .sum-value { font-size: 15px; font-weight: 500; }
+  .sum-value.sell { color: #e05050; }
+  .sum-value.buy { color: #4caf50; }
+  .sum-value.neutral { color: #f0c040; }
+  .sum-value.muted { color: var(--color-text-secondary); }
+  .mini-bars { display: flex; gap: 2px; align-items: flex-end; height: 20px; margin-top: 6px; }
+  .mini-bar { width: 8px; border-radius: 2px; background: #e05050; }
+  .footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--color-text-tertiary); padding-top: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #4caf50; display: inline-block; margin-right: 4px; animation: pulse 2s infinite; }
+</style>
+
+<div class="dash">
+  <h2 class="sr-only">XAU/USD live signal dashboard showing multi-timeframe buy/sell signals</h2>
+
+  <div class="header">
+    <div class="header-left">
+      <span class="pair">XAU / USD</span>
+      <span class="price" id="live-price">—</span>
+      <span class="badge live"><span class="dot"></span>LIVE (simulated)</span>
+    </div>
+    <span class="last-update" id="update-time">Updating…</span>
+  </div>
+
+  <div class="summary-grid">
+    <div class="sum-card">
+      <div class="sum-label">Focus</div>
+      <div class="sum-value sell" id="sum-focus">STRONG SELL</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Trend</div>
+      <div class="sum-value sell" id="sum-trend">DOWNTREND</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Flow</div>
+      <div class="sum-value muted" id="sum-flow">SELL / SYNTH</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">USD Index</div>
+      <div class="sum-value neutral" id="sum-usd">—</div>
+      <div class="mini-bars" id="mini-bars"></div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>TF</th>
+          <th>XAU %</th>
+          <th>USD %</th>
+          <th>Momentum</th>
+          <th>Signal</th>
+        </tr>
+      </thead>
+      <tbody id="tf-body"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <span>Data: OANDA XAU_USD (simulated) · Refresh every 5s</span>
+    <span id="tick-count">0 ticks</span>
+  </div>
+</div>
+
+<script>
+const TFS = ['M1','M5','M15','M30','H1','H4'];
+let state = {
+  price: 2318.45,
+  ticks: 0,
+  xau: [52.5, 38.2, 30.0, 41.4, 38.8, 49.4],
+  usd: [59.5, 62.0, 60.2, 67.5, 64.4, 58.6]
+};
+
+function rnd(val, min, max, step=0.8) {
+  return Math.min(max, Math.max(min, val + (Math.random()-0.5)*step*2));
+}
+
+function classify(xau, usd) {
+  const diff = usd - xau;
+  if (xau < 45 && usd > 55) return 'sell';
+  if (xau > 55 && usd < 45) return 'buy';
+  return 'neutral';
+}
+
+function sigLabel(s) {
+  if (s==='sell') return '▼ Sell';
+  if (s==='buy') return '▲ Buy';
+  return '● Neutral';
+}
+
+function overallBias(signals) {
+  const sells = signals.filter(s=>s==='sell').length;
+  const buys = signals.filter(s=>s==='buy').length;
+  if (sells >= 4) return {focus:'STRONG SELL', trend:'DOWNTREND', flow:'SELL / SYNTH', cls:'sell'};
+  if (buys >= 4)  return {focus:'STRONG BUY', trend:'UPTREND', flow:'BUY / SYNTH', cls:'buy'};
+  return {focus:'MIXED', trend:'RANGING', flow:'NEUTRAL', cls:'neutral'};
+}
+
+function renderBars() {
+  const c = document.getElementById('mini-bars');
+  c.innerHTML = '';
+  state.usd.forEach(v => {
+    const d = document.createElement('div');
+    d.className = 'mini-bar';
+    const h = Math.round(4 + (v/100)*16);
+    d.style.height = h + 'px';
+    d.style.background = v > 60 ? '#4caf50' : v > 45 ? '#f0c040' : '#e05050';
+    c.appendChild(d);
+  });
+}
+
+function update() {
+  state.price = rnd(state.price, 2280, 2380, 0.6);
+  state.ticks++;
+  state.xau = state.xau.map(v => rnd(v, 20, 75, 1.5));
+  state.usd = state.usd.map(v => rnd(v, 40, 80, 1.2));
+
+  const signals = state.xau.map((x,i) => classify(x, state.usd[i]));
+  const bias = overallBias(signals);
+
+  document.getElementById('live-price').textContent = state.price.toFixed(2);
+  document.getElementById('update-time').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  document.getElementById('tick-count').textContent = state.ticks + ' ticks';
+
+  document.getElementById('sum-focus').textContent = bias.focus;
+  document.getElementById('sum-focus').className = 'sum-value ' + bias.cls;
+  document.getElementById('sum-trend').textContent = bias.trend;
+  document.getElementById('sum-trend').className = 'sum-value ' + bias.cls;
+  document.getElementById('sum-flow').textContent = bias.flow;
+
+  const avgUsd = (state.usd.reduce((a,b)=>a+b,0)/state.usd.length).toFixed(1);
+  document.getElementById('sum-usd').textContent = avgUsd + '%';
+
+  renderBars();
+
+  const tbody = document.getElementById('tf-body');
+  tbody.innerHTML = '';
+  TFS.forEach((tf, i) => {
+    const x = state.xau[i], u = state.usd[i], s = signals[i];
+    const xCls = x < 45 ? 'bear' : x > 55 ? 'bull' : 'neutral';
+    const uCls = u > 60 ? 'bull' : u < 45 ? 'bear' : 'neutral';
+    const barColor = s==='sell'?'#e05050': s==='buy'?'#4caf50':'#f0c040';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="tf">${tf}</td>
+      <td>
+        <span class="pct ${xCls}">${x.toFixed(1)}%</span>
+        <div class="bar-wrap" style="margin-left:6px">
+          <div class="bar-fill" style="width:${x.toFixed(0)}%;background:${barColor}"></div>
+        </div>
+      </td>
+      <td><span class="pct ${uCls}">${u.toFixed(1)}%</span></td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-fill" style="width:${((x+u)/2).toFixed(0)}%;background:${barColor}"></div>
+        </div>
+      </td>
+      <td><span class="sig ${s}">${sigLabel(s)}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+update();
+setInterval(update, 5000);
+</script>
